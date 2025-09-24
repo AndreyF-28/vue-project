@@ -1,9 +1,12 @@
 <script setup>
+import { inject } from "vue";
 import Card from "./Card.vue";
 
 defineProps({
     items: Array
 })
+
+const addToFavorite = inject('addToFavorite')
 
 </script>
 
@@ -12,11 +15,13 @@ defineProps({
     <Card
       v-for="item in items"
       :key="item.id"
+      :id="item.id"
       :imageUrl="item.imageUrl"
       :title="item.title"
       :price="item.price"
+      :onClickFavorite="() => addToFavorite(item)"
       :isAdded="false"
-      :isFavorite="false"
+      :isFavorite="item.isFavorite" 
     />
   </div>
 </template>

@@ -5,14 +5,15 @@ defineProps({
     price: Number,
     isAdded: Boolean,
     isFavorite: Boolean,
-    handleLike: Function,
+    onClickFavorite: Function,
+    onClickCart: Function,
 })
 
 </script>
 
 <template>
   <div class="sneaker-card">
-    <img :src="!isFavorite ? '/like-1.svg' : '/like-2.svg'" alt="Like" class="sneaker-card__like" />
+    <img :src="!isFavorite ? '/like-1.svg' : '/like-2.svg'" alt="Like" class="sneaker-card__like" @click="onClickFavorite"/>
     <img :src="imageUrl" alt="Sneaker" class="sneaker-card__image" />
     <p class="sneaker-card__title">{{ title }}</p>
     <div class="sneaker-card__bottom">

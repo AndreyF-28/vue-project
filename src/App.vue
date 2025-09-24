@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue';
+import { onMounted, reactive, ref, watch, provide } from 'vue';
+import axios from 'axios';
 
 import Header from './components/Header.vue' 
 import CardList from './components/CardList.vue';
@@ -9,7 +10,7 @@ import Drawer from './components/Drawer.vue';
 const items = ref([])
 
 const filters = reactive({
-  sortBy: '',
+  sortBy: 'title',
   searchQuery: ''
 })
 
@@ -19,27 +20,74 @@ const onChangeSelect = event => {
   
 }
 
-onMounted(async () => {
-  try {
-    const data = await fetch('https://1387f224220d2891.mokky.dev/items').then(response => response.json());
+const onChangeSelectSearch = event => {
+  filters.searchQuery = event.target.value
+}
 
-    items.value = data;
-    console.log(items.value);
-  } catch (error) {
-    console.error('Error fetching data:', error);
-  }
-})
-
-watch(filters, async () => {
+const fetchFavorites = async () => {
   try {
-    const data = await fetch(`https://1387f224220d2891.mokky.dev/items?sortBy=${filters.sortBy}`).then(response => response.json())
-    console.log(data);
+    const {data} = await axios.get('https://1387f224220d2891.mokky.dev/favorites')
     
-    items.value = data
+    items.value = items.value.map(item => {
+      const favorites = data.find(favorite => favorite.parentId === item.id)
+
+      if (!favorites) {
+        return item
+      }
+
+      return {
+        ...item,
+        isFavorite: true,
+        favoriteId: favorites.id
+      }
+    })
+    
+  } catch (error) {
+    console.error('Error fetching favorites:', error);
+  }
+}
+
+const fetchItems = async () => {
+  const params = {
+    sortBy: filters.sortBy
+  }
+
+  if (filters.searchQuery) {
+    params.title = `*${filters.searchQuery}*`
+  }
+
+  try {
+    const {data} = await axios.get(`https://1387f224220d2891.mokky.dev/items`, {
+      params
+    })
+    
+    items.value = data.map(obj => ({
+      ...obj,
+      isFavorite: false,
+      isAdded: false
+    }))
+    
   } catch (error) {
     console.error('Error sorting data:', error);
   }
+}
+
+const addToFavorite = (item) => {
+
+  item.isFavorite = !item.isFavorite
+
+  console.log(item);
+  
+}
+
+onMounted(async () => {
+  await fetchItems()
+  await fetchFavorites()
 })
+
+watch(filters, fetchItems)
+
+provide('addToFavorite', addToFavorite)
 
 </script>
 
@@ -58,7 +106,7 @@ watch(filters, async () => {
         </select>
         <div class="search-input-wrapper">
           <img src="/search.svg" alt="Search Icon">
-          <input placeholder="Поиск..." />
+          <input @input="onChangeSelectSearch" placeholder="Поиск..." />
         </div>
       </div>
     </div>
